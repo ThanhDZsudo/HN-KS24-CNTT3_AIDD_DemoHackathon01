@@ -13,6 +13,7 @@ class DateParserTest {
   @Test
   void parsesValidIsoDate() {
     assertEquals(LocalDate.of(2026, 12, 20), DateParser.parseStrictDate("2026-12-20", "checkInDate"));
+    assertEquals(LocalDate.of(2024, 2, 29), DateParser.parseStrictDate("2024-02-29", "checkInDate"));
   }
 
   @Test
@@ -21,6 +22,11 @@ class DateParserTest {
         ApiException.class,
         () -> DateParser.parseStrictDate("2026-02-31", "checkInDate"));
     assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+
+    ApiException month13 = assertThrows(
+        ApiException.class,
+        () -> DateParser.parseStrictDate("2026-13-01", "checkInDate"));
+    assertEquals(HttpStatus.BAD_REQUEST, month13.getStatus());
   }
 
   @Test

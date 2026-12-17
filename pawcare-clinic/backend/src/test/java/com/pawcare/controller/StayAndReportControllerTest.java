@@ -72,6 +72,53 @@ class StayAndReportControllerTest {
                     """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error").exists());
+
+    mockMvc
+        .perform(
+            post("/api/stays")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"petName":"Milo","ownerName":"Owner","kennelType":"SMALL","checkInDate":"2026-12-25","nights":"abc"}
+                    """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").exists());
+
+    mockMvc
+        .perform(
+            post("/api/stays")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{bad"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").exists());
+
+    when(stayService.createStay(null))
+        .thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "Request body is required"));
+    mockMvc
+        .perform(post("/api/stays"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("Request body is required"));
+  }
+
+  @Test
+  void invalidPathIdAndMissingStay_return400And404JsonErrors() throws Exception {
+    mockMvc
+        .perform(post("/api/stays/abc/cancel"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").exists());
+
+    when(stayService.cancelStay(999L))
+        .thenThrow(new ApiException(HttpStatus.NOT_FOUND, "Stay not found: 999"));
+    mockMvc
+        .perform(post("/api/stays/999/cancel"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error").value("Stay not found: 999"));
+
+    when(stayService.getRescheduleHistory(999L))
+        .thenThrow(new ApiException(HttpStatus.NOT_FOUND, "Stay not found: 999"));
+    mockMvc
+        .perform(get("/api/stays/999/history"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error").value("Stay not found: 999"));
   }
 
   @Test

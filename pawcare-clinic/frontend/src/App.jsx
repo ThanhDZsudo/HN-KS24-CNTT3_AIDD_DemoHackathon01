@@ -8,6 +8,25 @@ const INITIAL_FORM = {
   nights: 2,
 };
 
+function readInitialQuery() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    petName: params.get("petName") || "",
+    status: params.get("status") || "",
+    reportDate: params.get("reportDate") || "2026-12-26",
+  };
+}
+
+function syncUrlQuery(petName, status, reportDate) {
+  const params = new URLSearchParams();
+  if (petName) params.set("petName", petName);
+  if (status) params.set("status", status);
+  if (reportDate && reportDate !== "2026-12-26") params.set("reportDate", reportDate);
+  const qs = params.toString();
+  const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
+  window.history.replaceState(null, "", nextUrl);
+}
+
 function formatVnd(amount) {
   if (amount === null || amount === undefined) {
     return "-";
@@ -34,14 +53,20 @@ async function requestJson(url, options = {}) {
 }
 
 export default function App() {
+  const initialQuery = readInitialQuery();
   const [today, setToday] = useState("...");
   const [stays, setStays] = useState([]);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [statusFilter, setStatusFilter] = useState("");
-  const [petNameFilter, setPetNameFilter] = useState("");
-  const [reportDate, setReportDate] = useState("2026-12-26");
+  const [petNameFilter, setPetNameFilter] = useState(initialQuery.petName);
+  const [statusFilter, setStatusFilter] = useState(initialQuery.status);
+  const [appliedFilters, setAppliedFilters] = useState({
+    petName: initialQuery.petName,
+    status: initialQuery.status,
+  });
+  const [reportDate, setReportDate] = useState(initialQuery.reportDate);
   const [report, setReport] = useState(null);
   const [banner, setBanner] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [rescheduleNewDate, setRescheduleNewDate] = useState("");
@@ -49,36 +74,64 @@ export default function App() {
   const [loyaltyCode, setLoyaltyCode] = useState("");
   const [historyModal, setHistoryModal] = useState(null);
 
-  const loadStays = useCallback(async (petName = petNameFilter, status = statusFilter) => {
+  const loadStays = useCallback(async (petName, status) => {
     const params = new URLSearchParams();
-    if (petName) {
-      params.set("petName", petName);
-    }
-    if (status) {
-      params.set("status", status);
-    }
+    if (petName) params.set("petName", petName);
+    if (status) params.set("status", status);
     const qs = params.toString();
     const data = await requestJson(`/api/stays${qs ? `?${qs}` : ""}`);
     setStays(data);
-  }, [petNameFilter, statusFilter]);
+  }, []);
 
-  const loadReport = useCallback(async (dateValue = reportDate) => {
+  const loadReport = useCallback(async (dateValue) => {
     const data = await requestJson(`/api/reports/daily?date=${encodeURIComponent(dateValue)}`);
     setReport(data);
-  }, [reportDate]);
+  }, []);
+
+  const refreshAfterMutation = useCallback(async () => {
+    await loadStays(appliedFilters.petName, appliedFilters.status);
+    try {
+      await loadReport(reportDate);
+    } catch (err) {
+      setReport(null);
+      setBanner({ type: "err", text: `Lỗi tải báo cáo ngày: ${err.message}` });
+    }
+  }, [appliedFilters, loadReport, loadStays, reportDate]);
 
   useEffect(() => {
-    requestJson("/api/health")
-      .then((data) => setToday(data.today || "2026-12-20"))
-      .catch(() => setBanner({ type: "err", text: "Chưa kết nối được Backend tại cổng 8080." }));
+    let active = true;
+    async function initialize() {
+      try {
+        const health = await requestJson("/api/health");
+        if (!active) return;
+        setToday(health.today || "2026-12-20");
+      } catch {
+        if (active) {
+          setBanner({ type: "err", text: "Chưa kết nối được Backend tại cổng 8080." });
+        }
+        return;
+      }
 
-    loadStays("", "").catch(() => {});
-    loadReport("2026-12-26").catch(() => {});
+      try {
+        await loadStays(initialQuery.petName, initialQuery.status);
+        await loadReport(initialQuery.reportDate);
+      } catch (err) {
+        if (active) {
+          setBanner({ type: "err", text: err.message });
+        }
+      }
+    }
+    initialize();
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleCreateStay(e) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     try {
       const created = await requestJson("/api/stays", {
         method: "POST",
@@ -96,33 +149,60 @@ export default function App() {
         text: `Đã tạo đơn #${created.id} (${created.petName}) – Tổng tiền: ${formatVnd(created.totalPrice)}.`,
       });
       setForm(INITIAL_FORM);
-      await loadStays(petNameFilter, statusFilter);
-      await loadReport(reportDate).catch(() => {});
+      await refreshAfterMutation();
     } catch (err) {
       setBanner({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
     }
   }
 
   async function handleFilterSubmit(e) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     try {
       await loadStays(petNameFilter, statusFilter);
+      setAppliedFilters({ petName: petNameFilter, status: statusFilter });
+      syncUrlQuery(petNameFilter, statusFilter, reportDate);
       setBanner(null);
     } catch (err) {
       setBanner({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResetFilters() {
+    if (busy) return;
+    setBusy(true);
+    setPetNameFilter("");
+    setStatusFilter("");
+    try {
+      await loadStays("", "");
+      setAppliedFilters({ petName: "", status: "" });
+      syncUrlQuery("", "", reportDate);
+      setBanner(null);
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
     }
   }
 
   async function handleCancelStay(stay) {
+    if (busy) return;
+    setBusy(true);
     try {
       const updated = await requestJson(`/api/stays/${stay.id}/cancel`, { method: "POST" });
       setBanner({ type: "ok", text: `Đã huỷ đơn #${updated.id} (${updated.petName}).` });
       if (rescheduleTarget?.id === stay.id) setRescheduleTarget(null);
       if (completeTarget?.id === stay.id) setCompleteTarget(null);
-      await loadStays(petNameFilter, statusFilter);
-      await loadReport(reportDate).catch(() => {});
+      await refreshAfterMutation();
     } catch (err) {
       setBanner({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -134,7 +214,8 @@ export default function App() {
 
   async function handleRescheduleSubmit(e) {
     e.preventDefault();
-    if (!rescheduleTarget) return;
+    if (!rescheduleTarget || busy) return;
+    setBusy(true);
     try {
       const res = await requestJson(`/api/stays/${rescheduleTarget.id}/reschedule`, {
         method: "POST",
@@ -147,10 +228,11 @@ export default function App() {
       });
       setRescheduleTarget(null);
       setHistoryModal({ stay: res.stay, history: res.history });
-      await loadStays(petNameFilter, statusFilter);
-      await loadReport(reportDate).catch(() => {});
+      await refreshAfterMutation();
     } catch (err) {
       setBanner({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -171,7 +253,8 @@ export default function App() {
 
   async function handleCompleteSubmit(e) {
     e.preventDefault();
-    if (!completeTarget) return;
+    if (!completeTarget || busy) return;
+    setBusy(true);
     try {
       const updated = await requestJson(`/api/stays/${completeTarget.id}/complete`, {
         method: "POST",
@@ -184,19 +267,26 @@ export default function App() {
       });
       setCompleteTarget(null);
       setLoyaltyCode("");
-      await loadStays(petNameFilter, statusFilter);
-      await loadReport(reportDate).catch(() => {});
+      await refreshAfterMutation();
     } catch (err) {
       setBanner({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
     }
   }
 
   async function handleReportSubmit(e) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     try {
       await loadReport(reportDate);
+      syncUrlQuery(appliedFilters.petName, appliedFilters.status, reportDate);
     } catch (err) {
+      setReport(null);
       setBanner({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -243,7 +333,7 @@ export default function App() {
             onChange={(e) => setForm({ ...form, nights: e.target.value })}
             required
           />
-          <button type="submit">Đặt lịch</button>
+          <button type="submit" disabled={busy}>Đặt lịch</button>
         </form>
       </div>
 
@@ -261,16 +351,8 @@ export default function App() {
             <option value="CANCELLED">CANCELLED</option>
             <option value="COMPLETED">COMPLETED</option>
           </select>
-          <button type="submit">Lọc</button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              setPetNameFilter("");
-              setStatusFilter("");
-              loadStays("", "").catch((err) => setBanner({ type: "err", text: err.message }));
-            }}
-          >
+          <button type="submit" disabled={busy}>Lọc</button>
+          <button type="button" className="secondary" disabled={busy} onClick={handleResetFilters}>
             Đặt lại
           </button>
         </form>
@@ -320,13 +402,13 @@ export default function App() {
                   <td className="actions-cell">
                     {stay.status === "BOOKED" && (
                       <>
-                        <button type="button" className="secondary" onClick={() => openReschedule(stay)}>
+                        <button type="button" className="secondary" disabled={busy} onClick={() => openReschedule(stay)}>
                           Đổi lịch
                         </button>
-                        <button type="button" className="secondary" onClick={() => openComplete(stay)}>
+                        <button type="button" className="secondary" disabled={busy} onClick={() => openComplete(stay)}>
                           Hoàn tất
                         </button>
-                        <button type="button" onClick={() => handleCancelStay(stay)}>
+                        <button type="button" disabled={busy} onClick={() => handleCancelStay(stay)}>
                           Huỷ
                         </button>
                       </>
@@ -357,7 +439,7 @@ export default function App() {
               onChange={(e) => setRescheduleNewDate(e.target.value)}
               required
             />
-            <button type="submit">Xác nhận đổi lịch</button>
+            <button type="submit" disabled={busy}>Xác nhận đổi lịch</button>
             <button type="button" className="secondary" onClick={() => setRescheduleTarget(null)}>
               Đóng
             </button>
@@ -380,7 +462,7 @@ export default function App() {
               value={loyaltyCode}
               onChange={(e) => setLoyaltyCode(e.target.value)}
             />
-            <button type="submit">Chốt thanh toán</button>
+            <button type="submit" disabled={busy}>Chốt thanh toán</button>
             <button type="button" className="secondary" onClick={() => setCompleteTarget(null)}>
               Đóng
             </button>
@@ -433,7 +515,7 @@ export default function App() {
         <h3>Báo cáo công suất và doanh thu theo ngày</h3>
         <form className="filter-row" onSubmit={handleReportSubmit}>
           <input type="date" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
-          <button type="submit">Xem báo cáo</button>
+          <button type="submit" disabled={busy}>Xem báo cáo</button>
         </form>
 
         {report && (

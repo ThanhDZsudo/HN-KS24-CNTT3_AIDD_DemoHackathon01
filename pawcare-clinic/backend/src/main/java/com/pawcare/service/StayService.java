@@ -193,7 +193,14 @@ public class StayService {
       return null;
     }
     String trimmed = rawPetName.trim();
-    return trimmed.isEmpty() ? null : trimmed.toLowerCase(Locale.ROOT);
+    if (trimmed.isEmpty()) {
+      return null;
+    }
+    return trimmed
+        .toLowerCase(Locale.ROOT)
+        .replace("!", "!!")
+        .replace("%", "!%")
+        .replace("_", "!_");
   }
 
   private static StayStatus parseOptionalStatus(String rawStatus) {

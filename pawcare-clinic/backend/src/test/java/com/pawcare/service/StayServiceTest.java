@@ -70,6 +70,16 @@ class StayServiceTest {
   }
 
   @Test
+  void listStays_escapesSqlLikeWildcardsInPetNameFilter() {
+    when(stayRepository.searchStays("50!%!_!!", null)).thenReturn(List.of());
+
+    List<StayResponse> result = stayService.listStays(" 50%_! ", null);
+
+    assertEquals(0, result.size());
+    verify(stayRepository).searchStays("50!%!_!!", null);
+  }
+
+  @Test
   void listStays_rejectsInvalidStatusWith400() {
     ApiException ex = assertThrows(ApiException.class, () -> stayService.listStays(null, "PENDING"));
     assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
@@ -297,5 +307,12 @@ class StayServiceTest {
     assertEquals(
         HttpStatus.CONFLICT,
         assertThrows(ApiException.class, () -> stayService.completeStay(2L, null)).getStatus());
+    assertEquals(
+        HttpStatus.CONFLICT,
+        assertThrows(ApiException.class, () -> stayService.cancelStay(2L)).getStatus());
+    assertEquals(
+        HttpStatus.CONFLICT,
+        assertThrows(ApiException.class, () -> stayService.rescheduleStay(2L, new RescheduleRequest("2026-12-30")))
+            .getStatus());
   }
 }
