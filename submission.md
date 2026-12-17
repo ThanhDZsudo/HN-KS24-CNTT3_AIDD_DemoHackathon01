@@ -1,9 +1,9 @@
 # PHIẾU NỘP BÀI – HACKATHON 01 (150 PHÚT)
 
 - **Mã đề:** 01
-- **Họ và tên:**
-- **Lớp:**
-- **Link repository GitHub:**
+- **Họ và tên:** Nguyễn Tiến Thành
+- **Lớp:** K24-CNTT3
+- **Link repository GitHub:** https://github.com/ThanhDZsudo/HN-KS24-CNTT3_AIDD_DemoHackathon01
 - **Hệ điều hành:** Windows
 - **Phiên bản Java, Gradle, Node:** Java 17.0.20.1, Gradle 9.2.0, Node v22.18.0
 
@@ -24,21 +24,37 @@ Liệt kê đường dẫn các tệp quy ước, phân tích/đặc tả và k�
 Dán đầu vào và kết quả chạy thực tế (cả ca thành công lẫn ca lỗi biên như tìm `" milo "`, trạng thái sai, đầy 4 chuồng, huỷ đơn đã huỷ):
 
 ```text
-[KẾT QUẢ KIỂM THỬ TỰ ĐỘNG ĐÃ CHẠY - gradle test]
-- DateParserTest (5/5 passed), StayServiceTest (10/10 passed), StayAndReportControllerTest (5/5 passed):
-  + listStays(" milo ", "") -> trim + lowercase thành "milo", escape wildcard SQL LIKE (" 50%_! " -> "50!%!_!!").
-  + listStays(null, "PENDING") & listStays(null, "   ") -> trả 400 {"error": "..."}.
-  + createStay("  Biscuit ", " Lan ", "LARGE", "2026-12-24", 3) -> 201 Created, totalPrice = 750000, status = BOOKED.
-  + createStay với petName rỗng / kennelType="MEDIUM" / checkInDate="2026-02-31" / checkInDate="2026-12-19" / nights=0 / nights=31 / nights=1.5 / nights="abc" -> 400 {"error": "..."}.
-  + createStay khi ngày 2026-12-26 (SMALL) đã có 4 đơn BOOKED -> 409 Conflict.
-  + cancelStay: BOOKED -> CANCELLED (200 OK); đơn #4 CANCELLED -> 409 Conflict; đơn #999 -> 404 Not Found.
+>>> GET /api/health
+HTTP 200: {"ok":true,"today":"2026-12-20"}
 
-[CẦN BỔ SUNG BẰNG CHỨNG HTTP THỰC TẾ TRÊN MYSQL SAU KHI KHỞI CHẠY SERVER VỚI MẬT KHẨU MYSQL CỦA BẠN]
-- Sau khi nạp database/init.sql và chạy `gradle bootRun` (PAWCARE_TODAY=2026-12-20), chạy lần lượt các ca trên cổng 8080 và dán response JSON thực tế vào đây:
-  1) GET /api/stays?petName=%20milo%20
-  2) GET /api/stays?status=INVALID
-  3) POST /api/stays (hợp lệ -> 201; checkInDate=2026-02-31 -> 400; 2026-12-26 SMALL đầy 4 chỗ -> 409)
-  4) POST /api/stays/4/cancel (409) và tạo mới rồi cancel -> 200 (vẫn giữ dòng trong MySQL)
+>>> GET /api/stays
+HTTP 200: [{"id":1,"petName":"Milo","ownerName":"Nguyen Minh Anh","kennelType":"SMALL","checkInDate":"2026-12-25","nights":2,"totalPrice":400000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},{"id":2,"petName":"Bong","ownerName":"Tran Quoc Bao","kennelType":"SMALL","checkInDate":"2026-12-22","nights":3,"totalPrice":600000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},{"id":3,"petName":"Lucky","ownerName":"Le Thu Ha","kennelType":"LARGE","checkInDate":"2026-12-20","nights":2,"totalPrice":500000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},{"id":4,"petName":"Kiki","ownerName":"Pham Gia Huy","kennelType":"SMALL","checkInDate":"2026-12-28","nights":1,"totalPrice":200000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"CANCELLED"},{"id":5,"petName":"Max","ownerName":"Do Hai Nam","kennelType":"LARGE","checkInDate":"2026-12-15","nights":2,"totalPrice":500000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":500000,"status":"COMPLETED"},{"id":6,"petName":"Su","ownerName":"Vo Lan Chi","kennelType":"SMALL","checkInDate":"2026-12-26","nights":1,"totalPrice":200000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},{"id":7,"petName":"Bi","ownerName":"Hoang Duc Anh","kennelType":"SMALL","checkInDate":"2026-12-26","nights":1,"totalPrice":200000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},{"id":8,"petName":"Na","ownerName":"Bui Thanh Mai","kennelType":"SMALL","checkInDate":"2026-12-26","nights":1,"totalPrice":200000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},{"id":9,"petName":"Xoai","ownerName":"Dang Quang Vinh","kennelType":"SMALL","checkInDate":"2026-12-26","nights":1,"totalPrice":200000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"}]
+
+>>> GET /api/stays?petName=%20milo%20
+HTTP 200: [{"id":1,"petName":"Milo","ownerName":"Nguyen Minh Anh","kennelType":"SMALL","checkInDate":"2026-12-25","nights":2,"totalPrice":400000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"}]
+
+>>> GET /api/stays?status=INVALID
+HTTP 400: {"error":"Invalid status 'INVALID'. Allowed: BOOKED, CANCELLED, COMPLETED"}
+
+>>> POST /api/stays
+BODY: {"petName":"Mun","ownerName":"An","kennelType":"SMALL","checkInDate":"2026-02-31","nights":2}
+HTTP 400: {"error":"checkInDate must be a valid YYYY-MM-DD calendar date"}
+
+>>> POST /api/stays
+BODY: {"petName":"Mun","ownerName":"An","kennelType":"SMALL","checkInDate":"2026-12-26","nights":1}
+HTTP 409: {"error":"Full capacity for SMALL on 2026-12-26"}
+
+>>> POST /api/stays
+BODY: {"petName":"Mun","ownerName":"An","kennelType":"LARGE","checkInDate":"2026-12-26","nights":2}
+HTTP 201: {"id":10,"petName":"Mun","ownerName":"An","kennelType":"LARGE","checkInDate":"2026-12-26","nights":2,"totalPrice":500000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"}
+
+>>> POST /api/stays/4/cancel
+HTTP 409: {"error":"Only BOOKED stays can be cancelled"}
+
+>>> POST /api/stays/10/cancel
+HTTP 200: {"id":10,"petName":"Mun","ownerName":"An","kennelType":"LARGE","checkInDate":"2026-12-26","nights":2,"totalPrice":500000,"rescheduleCount":0,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"CANCELLED"}
+
+- React UI (http://localhost:5173/): tìm " milo " -> chỉ hiện #1 Milo; F5 giữ nguyên URL ?petName=+milo+ và kết quả lọc từ MySQL; 0 lỗi console, 0 network failure.
 ```
 
 ---
@@ -47,18 +63,42 @@ Dán đầu vào và kết quả chạy thực tế (cả ca thành công lẫn 
 Dán đầu vào và kết quả chạy thực tế (phí 0%, phí 15%, phí 30%, chặn lần 3, chặn đầy 4 chỗ cùng loại, lịch sử đổi):
 
 ```text
-[KẾT QUẢ KIỂM THỬ TỰ ĐỘNG ĐÃ CHẠY - gradle test]
-- StayServiceTest & StayAndReportControllerTest (passed):
-  + Đổi đơn #1 Milo (2026-12-25 -> 2026-12-28, TODAY=2026-12-20, daysBefore=5 >= 3): fee = 0, rescheduleCount = 1, lưu RescheduleLog.
-  + Đổi đơn #2 Bong (2026-12-22 -> 2026-12-29, daysBefore=2): fee = 90000 (15% của 600000), totalFee = 90000.
-  + Đổi đơn #3 Lucky (2026-12-20 -> 2026-12-26, daysBefore=0, LARGE): fee = 150000 (30% của 500000), không bị chặn bởi 4 đơn SMALL của ngày 2026-12-26.
-  + Đơn quá ngày nhận chuồng (checkInDate=2026-12-19, daysBefore=-1) -> 409 Conflict.
-  + Đổi lần thứ 3 (rescheduleCount=2) -> 409 Conflict.
-  + Đổi sang ngày đầy 4 chỗ cùng loại (2026-12-26 SMALL) -> 409 Conflict.
-  + Đổi sang ngày cũ hoặc < TODAY -> 400 Bad Request.
+>>> POST /api/stays/1/reschedule
+BODY: {"newDate":"2026-12-28"}
+HTTP 200: {"stay":{"id":1,"petName":"Milo","ownerName":"Nguyen Minh Anh","kennelType":"SMALL","checkInDate":"2026-12-28","nights":2,"totalPrice":400000,"rescheduleCount":1,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},"fee":0,"history":[{"id":1,"stayId":1,"oldDate":"2026-12-25","newDate":"2026-12-28","daysBefore":5,"fee":0,"rescheduledAt":"2026-12-20"}]}
 
-[CẦN BỔ SUNG BẰNG CHỨNG HTTP THỰC TẾ TRÊN MYSQL SAU KHI KHỞI CHẠY SERVER VỚI MẬT KHẨU MYSQL CỦA BẠN]
-- Dán kết quả chạy thật POST /api/stays/{id}/reschedule và GET /api/stays/{id}/history cho các ca trên.
+>>> POST /api/stays/2/reschedule
+BODY: {"newDate":"2026-12-29"}
+HTTP 200: {"stay":{"id":2,"petName":"Bong","ownerName":"Tran Quoc Bao","kennelType":"SMALL","checkInDate":"2026-12-29","nights":3,"totalPrice":600000,"rescheduleCount":1,"totalFee":90000,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},"fee":90000,"history":[{"id":2,"stayId":2,"oldDate":"2026-12-22","newDate":"2026-12-29","daysBefore":2,"fee":90000,"rescheduledAt":"2026-12-20"}]}
+
+>>> POST /api/stays/3/reschedule
+BODY: {"newDate":"2026-12-26"}
+HTTP 200: {"stay":{"id":3,"petName":"Lucky","ownerName":"Le Thu Ha","kennelType":"LARGE","checkInDate":"2026-12-26","nights":2,"totalPrice":500000,"rescheduleCount":1,"totalFee":150000,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},"fee":150000,"history":[{"id":3,"stayId":3,"oldDate":"2026-12-20","newDate":"2026-12-26","daysBefore":0,"fee":150000,"rescheduledAt":"2026-12-20"}]}
+
+>>> POST /api/stays/1/reschedule
+BODY: {"newDate":"2026-12-26"}
+HTTP 409: {"error":"Full capacity for SMALL on 2026-12-26"}
+
+>>> POST /api/stays/1/reschedule
+BODY: {"newDate":"2026-12-28"}
+HTTP 400: {"error":"newDate must differ from current checkInDate"}
+
+>>> POST /api/stays/1/reschedule
+BODY: {"newDate":"2026-12-19"}
+HTTP 400: {"error":"newDate cannot be before TODAY"}
+
+>>> POST /api/stays/1/reschedule
+BODY: {"newDate":"2026-12-30"}
+HTTP 200: {"stay":{"id":1,"petName":"Milo","ownerName":"Nguyen Minh Anh","kennelType":"SMALL","checkInDate":"2026-12-30","nights":2,"totalPrice":400000,"rescheduleCount":2,"totalFee":0,"loyaltyCode":null,"discount":0,"finalAmount":null,"status":"BOOKED"},"fee":0,"history":[{"id":1,"stayId":1,"oldDate":"2026-12-25","newDate":"2026-12-28","daysBefore":5,"fee":0,"rescheduledAt":"2026-12-20"},{"id":4,"stayId":1,"oldDate":"2026-12-28","newDate":"2026-12-30","daysBefore":8,"fee":0,"rescheduledAt":"2026-12-20"}]}
+
+>>> POST /api/stays/1/reschedule
+BODY: {"newDate":"2026-12-31"}
+HTTP 409: {"error":"Maximum reschedule limit (2) reached"}
+
+>>> GET /api/stays/1/history
+HTTP 200: [{"id":1,"stayId":1,"oldDate":"2026-12-25","newDate":"2026-12-28","daysBefore":5,"fee":0,"rescheduledAt":"2026-12-20"},{"id":4,"stayId":1,"oldDate":"2026-12-28","newDate":"2026-12-30","daysBefore":8,"fee":0,"rescheduledAt":"2026-12-20"}]
+
+- Kiểm tra bảng `reschedule_logs` trong MySQL (`pawcare_db`): lưu đủ 4 bản ghi (id 1..4) và giữ nguyên sau F5 trên trình duyệt ("Lịch sử đổi lịch đơn #1 (Milo)" hiển thị đủ 2 lần đổi).
 ```
 
 ---
@@ -67,16 +107,38 @@ Dán đầu vào và kết quả chạy thực tế (phí 0%, phí 15%, phí 30%
 Dán đầu vào và kết quả chạy thực tế (hoàn tất đơn #2 có PAW10, từ chối mã sai/đơn 1 đêm, báo cáo ngày 2026-12-29 & 2026-12-26):
 
 ```text
-[KẾT QUẢ KIỂM THỬ TỰ ĐỘNG ĐÃ CHẠY - gradle test]
-- StayServiceTest & ReportServiceTest (passed):
-  + completeStay đơn #2 Bong (totalPrice=600000, nights=3, totalFee=90000, loyaltyCode="PAW10") -> discount=60000, finalAmount=630000, status=COMPLETED.
-  + completeStay đơn 6 đêm (totalPrice=1500000, loyaltyCode="PAW10") -> discount bị chặn trần 100000, finalAmount=1400000.
-  + completeStay đơn 1 đêm với "PAW10" hoặc mã sai "WRONG" -> 400 Bad Request.
-  + Sau khi COMPLETED, gọi cancelStay hoặc rescheduleStay -> 409 Conflict.
-  + ReportServiceTest ngày 2026-12-29 & missing date -> tách riêng SMALL/LARGE (4 chỗ/loại), cộng đúng totalPrice, totalFee, discount, finalAmount (kể cả fallback nếu finalAmount null như đơn mẫu #5 Max), thiếu/sai ngày -> 400.
+>>> POST /api/stays/6/complete
+BODY: {"loyaltyCode":"PAW10"}
+HTTP 400: {"error":"PAW10 requires at least 2 nights"}
 
-[CẦN BỔ SUNG BẰNG CHỨNG HTTP THỰC TẾ TRÊN MYSQL SAU KHI KHỞI CHẠY SERVER VỚI MẬT KHẨU MYSQL CỦA BẠN]
-- Dán kết quả chạy thật POST /api/stays/2/complete (PAW10), ca lỗi 1 đêm/mã sai, và GET /api/reports/daily?date=2026-12-29 & 2026-12-26.
+>>> POST /api/stays/6/complete
+BODY: {"loyaltyCode":"WRONG"}
+HTTP 400: {"error":"Invalid loyaltyCode: WRONG"}
+
+>>> POST /api/stays/2/complete
+BODY: {"loyaltyCode":"PAW10"}
+HTTP 200: {"id":2,"petName":"Bong","ownerName":"Tran Quoc Bao","kennelType":"SMALL","checkInDate":"2026-12-29","nights":3,"totalPrice":600000,"rescheduleCount":1,"totalFee":90000,"loyaltyCode":"PAW10","discount":60000,"finalAmount":630000,"status":"COMPLETED"}
+
+>>> POST /api/stays/2/cancel
+HTTP 409: {"error":"Only BOOKED stays can be cancelled"}
+
+>>> POST /api/stays/2/reschedule
+BODY: {"newDate":"2026-12-30"}
+HTTP 409: {"error":"Only BOOKED stays can be rescheduled"}
+
+>>> GET /api/reports/daily?date=2026-12-29
+HTTP 200: {"date":"2026-12-29","small":{"used":0,"available":4,"capacity":4},"large":{"used":0,"available":4,"capacity":4},"completedCount":1,"originalRevenue":600000,"totalRescheduleFee":90000,"totalDiscount":60000,"actualRevenue":630000}
+
+>>> GET /api/reports/daily?date=2026-12-26
+HTTP 200: {"date":"2026-12-26","small":{"used":4,"available":0,"capacity":4},"large":{"used":1,"available":3,"capacity":4},"completedCount":0,"originalRevenue":0,"totalRescheduleFee":0,"totalDiscount":0,"actualRevenue":0}
+
+>>> GET /api/reports/daily?date=2026-12-15
+HTTP 200: {"date":"2026-12-15","small":{"used":0,"available":4,"capacity":4},"large":{"used":0,"available":4,"capacity":4},"completedCount":1,"originalRevenue":500000,"totalRescheduleFee":0,"totalDiscount":0,"actualRevenue":500000}
+
+>>> GET /api/reports/daily
+HTTP 400: {"error":"Missing required parameter: date"}
+
+- Kiểm thử tự động `gradle test --offline --rerun-tasks`: 22/22 tests passed (DateParserTest 5/5, StayServiceTest 10/10, ReportServiceTest 2/2, StayAndReportControllerTest 5/5).
 ```
 
 ---
@@ -95,7 +157,8 @@ Dán đầu vào và kết quả chạy thực tế (hoàn tất đơn #2 có PA
 Dán kết quả `git log --oneline`, `git diff --stat` (hoặc `git log --stat -n 3`), `git status` và kết quả `npm run build` ở `frontend/`:
 
 ```text
-=== git log --oneline (trước commit submission.md) ===
+=== git log --oneline (trước commit cuối submission.md) ===
+6052584 docs: update submission.md with diff review, test summary, and git logs
 56a20c2 fix: escape SQL LIKE wildcards, expand controller tests, and persist React URL filters
 835e49b feat(frontend): connect PawCare React UI to stay, reschedule, checkout, and report APIs
 3a29126 feat(backend): add stay and report REST controllers with MockMvc tests
